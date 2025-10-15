@@ -70,6 +70,12 @@ print('\'TYPE\' column is LI or LO for all rows: ',type_true)
 df_property['AREA'] = df_property['AREA'].str.replace(',','').astype(float)
 print ('\'AREA\' column is of type: ', df_property['AREA'].dtypes)
 
+print ('-----------------------------')
+print ('-----------------------------')
+
+# Row & Columns after null removal
+print ('ROWS & COLUMNS (AFTER NULL REMOVAL): ',df_property.shape)
+
 # Create new csv
 df_property.to_csv('clean_propery_values.csv', index = False)
 
