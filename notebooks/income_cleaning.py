@@ -2,6 +2,11 @@
 from pathlib import Path  # This gives tools to use for path handling
 import pandas as pd  # For reading csv files and basic dataframe
 import numpy as np
+import matplotlib.pyplot as plt   # new: for charts
+
+SAVE_INTERIM = False  # keep False (only final CSV + graphs)
+SAVE_XLSX = False     # set True if you want the formatted Excel file
+
 
 # file paths
 PRJ = Path(__file__).resolve().parents[1]  # the path to the project root
@@ -194,14 +199,91 @@ def part3_add_percents_and_median(out: pd.DataFrame, bracket_cols: list) -> tupl
 
     return tidy, hi_pct_col
 
+# --- Part 4: make graphs (and optional Excel) ---
 
-if __name__ == "__main__":  # run parts in order: part 1 -> part 2 -> part 3
+def part4_make_charts(tidy: pd.DataFrame, hi_pct_col: str | None) -> None:
+    # bar chart: estimated median income by ward
+    plot_df = tidy[tidy["est_median_income"].notna()].sort_values("est_median_income")
+    if len(plot_df) > 0:
+        ax = plot_df.plot(x="geo", y="est_median_income", kind="bar", legend=False)
+        ax.set_title("Estimated Median Household Income by Geography (2016)")
+        ax.set_xlabel("Geography"); ax.set_ylabel("Estimated Median Income (CAD)")
+        plt.xticks(rotation=45, ha="right"); plt.tight_layout()
+        (FIGS / "income_est_median_by_geo.png").parent.mkdir(exist_ok=True)
+        plt.savefig(FIGS / "income_est_median_by_geo.png", dpi=200); plt.close()
+        print("Saved:", FIGS / "income_est_median_by_geo.png")
+
+    # bar chart: share ≥ $200k if column exists
+    if hi_pct_col and hi_pct_col in tidy.columns:
+        plot2 = tidy[tidy[hi_pct_col].notna()].sort_values(hi_pct_col)
+        if len(plot2) > 0:
+            ax = plot2.plot(x="geo", y=hi_pct_col, kind="bar", legend=False)
+            ax.set_title("Share of Households ≥ $200k (2016)")
+            ax.set_xlabel("Geography"); ax.set_ylabel("Share of Households")
+            plt.xticks(rotation=45, ha="right"); plt.tight_layout()
+            plt.savefig(FIGS / "share_200k_plus_by_geo.png", dpi=200); plt.close()
+            print("Saved:", FIGS / "share_200k_plus_by_geo.png")
+
+def part4_save_excel(tidy: pd.DataFrame, hi_pct_col: str | None) -> None:
+    # optional: formatted Excel (off by default)
+    from openpyxl.styles import Font, Alignment, PatternFill
+    from openpyxl.utils import get_column_letter
+    xlsx_path = CLEAN / "household_income_by_ward_clean.xlsx"
+
+    # make a simple copy for Excel
+    tidy.to_excel(xlsx_path, index=False, sheet_name="Cleaned")
+
+    # light formatting
+    from openpyxl import load_workbook
+    wb = load_workbook(xlsx_path); ws = wb["Cleaned"]
+
+    # header bold + grey
+    for cell in ws[1]:
+        cell.font = Font(bold=True)
+        cell.alignment = Alignment(vertical="center")
+        cell.fill = PatternFill(start_color="FFF2F2F2", end_color="FFF2F2F2", fill_type="solid")
+
+    # freeze header + filters
+    ws.freeze_panes = "A2"
+    ws.auto_filter.ref = ws.dimensions
+
+    # rough column widths
+    for col in ws.columns:
+        max_len = 0
+        col_letter = get_column_letter(col[0].column)
+        for cell in col[:300]:
+            val = "" if cell.value is None else str(cell.value)
+            max_len = max(max_len, len(val))
+        ws.column_dimensions[col_letter].width = min(max(10, max_len + 2), 40)
+
+    wb.save(xlsx_path)
+    print("Saved (optional):", xlsx_path)
+
+
+
+if __name__ == "__main__":  # run parts in order: part 1 -> part 2 -> part 3 -> part 4
     main()  # keep your preview + header printouts
 
-    # re-load the same raw file for part 2 steps
+    # part 2
     df_raw = load_raw(SRC)
-    _out, _brackets = part2_clean_counts(df_raw)  # do part 2 steps
+    _out, _brackets = part2_clean_counts(df_raw)
 
-    # run part 3 using the outputs from part 2
+    # optional: do not save the counts-only CSV unless flag is True
+    if not SAVE_INTERIM:
+        try:
+            interim = CLEAN / "household_income_by_ward_counts.csv"
+            if interim.exists():
+                interim.unlink()
+        except Exception:
+            pass
+
+    # part 3
     _tidy, _hi_pct_col = part3_add_percents_and_median(_out.copy(), _brackets)
+
+    # part 4: graphs
+    part4_make_charts(_tidy.copy(), _hi_pct_col)
+
+    # optional Excel (off by default)
+    if SAVE_XLSX:
+        part4_save_excel(_tidy.copy(), _hi_pct_col)
 
