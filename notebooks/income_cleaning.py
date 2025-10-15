@@ -129,10 +129,79 @@ def part2_clean_counts(df_raw: pd.DataFrame) -> tuple[
     print("Saved:", CLEAN / "household_income_by_ward_counts.csv")  # where the file was saved
 
     return out, bracket_cols
+def part3_add_percents_and_median(out: pd.DataFrame, bracket_cols: list) -> tuple[pd.DataFrame, str | None]:
+    # make percent columns for each income bracket
+    for c in bracket_cols:
+        out[f"pct_{c}"] = out[c] / out["households_total"]   # share in each bracket
+
+    # get low/high for each bracket from the text
+    def parse_bounds(name: str):
+        s = name.replace(",", "").replace("$", "").lower()
+        if s.startswith("under "):
+            hi = float(s.split("under ")[1].split()[0]);  return (0.0, hi)
+        if " to " in s:
+            a, b = s.split(" to ");  return (float(a.strip()), float(b.strip()))
+        if "and over" in s or "+" in s or "plus" in s:
+            digits = "".join(ch for ch in s if ch.isdigit())
+            lo = float(digits) if digits else 0.0
+            return (lo, None)
+        return (None, None)
+
+    edges = [parse_bounds(c) for c in bracket_cols]  # (low, high) per bracket
+
+    # estimate median income from grouped counts
+    def est_median(row):
+        counts = np.array([row[c] for c in bracket_cols], dtype=float)
+        total = row["households_total"]
+        if not np.isfinite(total) or total <= 0: return np.nan
+        if not np.isfinite(counts).any(): return np.nan
+        cum = np.nancumsum(counts)                # cumulative counts
+        half = 0.5 * total                        # 50% point
+        idx = int(np.searchsorted(cum, half))     # which bin has the median
+        idx = min(idx, len(counts) - 1)
+        lo, hi = edges[idx]
+        if hi is None: hi = 225000.0              # open top bin cap
+        if lo is None: lo = 0.0
+        before = cum[idx-1] if idx > 0 else 0.0
+        bin_cnt = counts[idx] if np.isfinite(counts[idx]) else 0.0
+        if bin_cnt <= 0:
+            return 0.5 * (lo + hi)                # fallback to bin midpoint
+        frac = float(np.clip((half - before) / bin_cnt, 0.0, 1.0))
+        return lo + frac * (hi - lo)
+
+    out["est_median_income"] = out.apply(est_median, axis=1)  # add the median estimate
+
+    # find the ≥$200k percent column if it exists
+    hi_pct_col = None
+    for c in out.columns:
+        if c.startswith("pct_") and ("200,000" in c or "200000" in c):
+            hi_pct_col = c; break
+
+    # save tidy csv with counts + percents + median
+    tidy_cols = ["geo", "year", "households_total", "est_median_income"] \
+                + bracket_cols + [f"pct_{c}" for c in bracket_cols]
+    tidy = out[tidy_cols].copy()
+    tidy.to_csv(CLEAN / "household_income_by_ward_clean.csv", index=False)
+    print("Saved:", CLEAN / "household_income_by_ward_clean.csv")
+
+    # small checks
+    print("rows:", len(tidy))
+    print("non-null medians:", tidy["est_median_income"].notna().sum())
+    pct_cols = [c for c in tidy.columns if c.startswith("pct_")]
+    if pct_cols:
+        tidy["pct_sum"] = tidy[pct_cols].sum(axis=1, min_count=1)
+        print(tidy[["geo", "households_total", "pct_sum"]].head())  # should be close to 1.0
+
+    return tidy, hi_pct_col
 
 
-if __name__ == "__main__":  # run part 1 then part 2
+if __name__ == "__main__":  # run parts in order: part 1 -> part 2 -> part 3
     main()  # keep your preview + header printouts
-    # reload the same raw file for part 2 steps
-    df_raw = pd.read_csv(SRC, encoding="utf-8") if SRC.suffix.lower() != ".xlsx" else pd.read_excel(SRC)
+
+    # re-load the same raw file for part 2 steps
+    df_raw = load_raw(SRC)
     _out, _brackets = part2_clean_counts(df_raw)  # do part 2 steps
+
+    # run part 3 using the outputs from part 2
+    _tidy, _hi_pct_col = part3_add_percents_and_median(_out.copy(), _brackets)
+
