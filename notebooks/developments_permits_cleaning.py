@@ -11,7 +11,7 @@ FIGS = PRJ / "figures"
 CLEAN.mkdir(exist_ok=True)
 FIGS.mkdir(exist_ok=True)
 
-SRC = RAW / "Development_Permits_raw.csv"   # put the downloaded CSV here
+SRC = RAW / "Development_Permits_raw.csv"   # file path
 
 # Load
 # low_memory = False avoids mixed-type warnings during parsing
