@@ -2,7 +2,7 @@ import pandas as pd
 
 # Variables to import (Only want certain columns)
 file = '../data_raw/Historical_Property_Assessments_(Parcel)_20251015.csv'
-columns = ['ROLL_YEAR', 'ADDRESS', 'RE_ASSESSED_VALUE', 'COMM_NAME', 'YEAR_OF_CONSTRUCTION', 'PROPERTY_TYPE', 'LAND_SIZE_SM']
+columns = ['ROLL_YEAR', 'ADDRESS', 'RE_ASSESSED_VALUE', 'COMM_CODE', 'COMM_NAME', 'YEAR_OF_CONSTRUCTION', 'PROPERTY_TYPE', 'LAND_SIZE_SM']
 
 
 # Read in CSV file to data frame
@@ -12,6 +12,7 @@ df_property = pd.read_csv(file, usecols=columns, dtype = {'PROPERTY_TYPE' : str,
 df_property.rename(columns={'ROLL_YEAR'             :       'ASSESSED',
                             'ADDRESS'               :       'ADDRESS',
                             'RE_ASSESSED_VALUE'     :       'VALUE',
+                            'COMM_CODE'             :       'COMMUNITY CODE',
                             'COMM_NAME'             :       'COMMUNITY',
                             'YEAR_OF_CONSTRUCTION'  :       'BUILT',
                             'PROPERTY_TYPE'         :       'TYPE',
@@ -51,6 +52,10 @@ print('\'ADDRESS\' column is of type: ',df_property['ADDRESS'].dtypes)
 df_property['VALUE'] = df_property['VALUE'].str.replace(',','').astype(int)
 print ('\'VALUE\' column is of type: ', df_property['VALUE'].dtypes)
 
+# Make sure 'COMMUNITY CODE' is string (Pandas will say object)
+df_property['COMMUNITY CODE'] = df_property['COMMUNITY CODE'].astype(str)
+print('\'COMMUNITY CODE\' column is of type: ',df_property['COMMUNITY CODE'].dtypes)
+
 # Make sure 'COMMUNITY' is string (Pandas will say object)
 df_property['COMMUNITY'] = df_property['COMMUNITY'].astype(str)
 print('\'COMMUNITY\' column is of type: ',df_property['COMMUNITY'].dtypes)
@@ -75,7 +80,7 @@ print ('-----------------------------')
 print ('ROWS & COLUMNS (AFTER NULL REMOVAL): ',df_property.shape)
 
 # Create new csv
-df_property.to_csv('historical_clean_propery_values.csv', index = False)
+df_property.to_csv('historical_clean_property_values.csv', index = False)
 
 
 
