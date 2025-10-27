@@ -1,6 +1,15 @@
+from os import mkdir
+
+import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
+from pathlib import Path
 
+figures = Path("../figures")
+figures.mkdir(parents = True, exist_ok=True)
+
+clean = Path("../data_clean")
+clean.mkdir(parents = True, exist_ok=True)
 # Load data
 pop_comm = pd.read_csv("../data_raw/Census_by_Community_raw.csv")
 
@@ -53,12 +62,12 @@ columns = [
     'percent_under_18', 'percent_seniors', 'population_density'
 ]
 
-# Make sure table contains only relevant columns and get rig of rows with null values
+# Make sure table contains only relevant columns and get rid of rows with null values
 pop_comm = pop_comm[[col for col in columns if col in pop_comm.columns]]
 pop_comm.dropna(inplace = True)
 
 # Save cleaned dataset
-pop_comm.to_csv("Population_Community_Clean.csv", index=False)
+pop_comm.to_csv("../data_clean/Population_Community_Clean.csv", index=False)
 
 # Group by sector and calculate average ownership & population density to find correlation between them
 sector_means = (
@@ -80,3 +89,20 @@ ownership_age_summary = (
 print("\n=== Ownership vs Age Summary by Sector ===")
 print(ownership_age_summary)
 
+
+# Age Composition by Sector
+ownership_age_summary = ownership_age_summary.reset_index()
+x_indexes = np.arange(len(ownership_age_summary))
+bar_width = 0.35
+plt.figure(figsize=(12, 6))
+plt.bar(x_indexes - bar_width/2,ownership_age_summary['percent_under_18'], width = bar_width, color = '#008fd5', label = 'Under 18')
+plt.bar(x_indexes + bar_width/2, ownership_age_summary['percent_seniors'], width = bar_width, color = '#e5ae38', label = 'Senior')
+plt.xticks(ticks=x_indexes, labels=ownership_age_summary['sector'])
+plt.legend()
+plt.title("Age Composition by Sector")
+plt.xlabel("Sector")
+plt.ylabel("Population Percentage")
+plt.tight_layout()
+
+plt.savefig("../figures/Age Composition by Sector.png")
+plt.show()
