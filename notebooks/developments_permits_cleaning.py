@@ -2,6 +2,7 @@ from pathlib import Path
 import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
+from textwrap import fill
 
 # Paths
 PRJ = Path(__file__).resolve().parents[1]
@@ -108,15 +109,25 @@ print("Saved cleaned →", out_clean)
 
 # ---------------- Quick Visuals -----------------
 # 1) Permits by class (if available)
-if "permit_class" in df.columns and not df["permit_class"].dropna().empty:
-    cls_counts = df["permit_class"].value_counts().sort_values(ascending=True)
-    plt.figure()
-    cls_counts.plot(kind="barh")
-    plt.title("Development Permits by Class")
-    plt.xlabel("Count"); plt.ylabel("Permit Class")
-    plt.tight_layout()
-    plt.savefig(FIGS / "development_permits_by_class.png", dpi=200)
-    plt.close()
+if "permit_class" in df.columns:
+    s = df["permit_class"].replace({"nan": np.nan, "NaN": np.nan, "None": np.nan, "": np.nan})
+    if not s.dropna().empty:
+        cls_counts = s.dropna().value_counts().head(10).sort_values(ascending=True)
+
+        plt.figure(figsize=(9, 6))  # a bit wider
+        ax = cls_counts.plot(kind="barh")
+
+        # wrap long category labels so they fit
+        wrapped = [fill(lbl, width=35) for lbl in cls_counts.index]
+        ax.set_yticklabels(wrapped)
+
+        plt.title("Top 10 Development Permits by Class")
+        plt.xlabel("Count"); plt.ylabel("Permit Class")
+
+        plt.tight_layout()
+        plt.subplots_adjust(left=0.38)   # more left margin so text isn't cut
+        plt.savefig(FIGS / "development_permits_by_class.png", dpi=200, bbox_inches="tight")
+        plt.close()
 
 # 2) Top 10 communities
 top10 = by_comm.head(10).sort_values("size")
