@@ -30,6 +30,10 @@ for col in numeric_cols:
 pop_comm['percent_males'] = round((
     pop_comm['male_cnt'] / pop_comm['res_cnt']) * 100, 2).replace(0, pd.NA)
 
+# Calculate percentage of females
+pop_comm['percent_females'] = round((
+    pop_comm['female_cnt'] / pop_comm['res_cnt']) * 100, 2).replace(0, pd.NA)
+
 # Calculate percentage of people under 18
 pop_comm['percent_under_18'] = round((
     pop_comm[['mf_0_4', 'mf_5_14']].sum(axis=1) /
@@ -58,7 +62,7 @@ pop_comm = pop_comm.rename(columns={
 columns = [
     'community_code', 'community', 'sector','srg',
     'number_of_residents', 'number_of_dwellings',
-    'ownership_count', 'percent_males',
+    'ownership_count', 'percent_males', 'percent_females',
     'percent_under_18', 'percent_seniors', 'population_density'
 ]
 
