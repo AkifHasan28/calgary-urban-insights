@@ -66,10 +66,12 @@ print('\'COMMUNITY CODE\' column is of type: ',df_property['COMMUNITY CODE'].dty
 df_property['BUILT'] = df_property['BUILT'].astype(int)
 print ('\'BUILT\' column is of type: ', df_property['BUILT'].dtypes)
 
-# Check that type is of LI (Building) or LO (Only Land)
-type_allowed = ['LI','LO']
+# Check that type is of LI (Building)
+type_allowed = ['LI']
 type_true = df_property['TYPE'].isin(type_allowed).all()
 print('\'TYPE\' column is LI or LO for all rows: ',type_true)
+
+df_property = df_property.drop("TYPE", axis = 1)
 
 # Remove commas from 'AREA' and check that all values are a float in all rows
 df_property['AREA'] = df_property['AREA'].str.replace(',','').astype(float)

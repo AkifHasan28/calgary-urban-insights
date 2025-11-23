@@ -17,11 +17,15 @@ df_property_old = df_property_old[df_property_old['TYPE'] != 'LO']
 
 df_all = pd.concat([df_property_current, df_property_old], ignore_index= True)
 
+#lower = df_all['VALUE'].quantile(0.05)
+#upper = df_all['VALUE'].quantile(0.95)
+upper = 15000000
+lower = 100000
+
+#df_all['VALUE'] = df_all['VALUE'].clip(lower, upper)
+df_all = df_all[(df_all['VALUE'] >= lower) & (df_all['VALUE'] <= upper)]
+
 yearly_averages = df_all.groupby("ASSESSED", as_index=False)['VALUE'].mean()
-
-
-
-
 
 
 plt.plot(yearly_averages["ASSESSED"], yearly_averages["VALUE"], marker = "o")
