@@ -79,11 +79,19 @@ df_property = df_property.drop("TYPE", axis = 1)
 df_property['AREA'] = df_property['AREA'].str.replace(',','').astype(float)
 print ('\'AREA\' column is of type: ', df_property['AREA'].dtypes)
 
+lower = df_property["VALUE"].quantile(0.01)
+upper = df_property["VALUE"].quantile(0.99)
+
+df_property = df_property[(df_property["VALUE"] > lower) & (df_property["VALUE"] < upper)]
+
+
 print ('-----------------------------')
 print ('-----------------------------')
 
 # Row & Columns after null removal
 print ('ROWS & COLUMNS (AFTER NULL REMOVAL): ',df_property.shape)
+
+print (df_property.groupby("COMMUNITY")["VALUE"].mean().sort_values(ascending=False).head(5))
 
 # Create new csv
 df_property.to_csv('clean_property_values.csv', index = False)
