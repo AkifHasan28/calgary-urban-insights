@@ -48,6 +48,17 @@ class Ward(Base):
 
     communities = relationship("Community", back_populates="ward_ref")
 
+class House(Base):
+    __tablename__ = 'houses'
+    id = Column(Integer,primary_key=True)
+    assessed = Column(Integer, nullable=False)
+    address = Column(String(100), nullable=False)
+    value = Column(Integer, nullable=False)
+    community_code = Column(String(10), nullable=False)
+    community = Column(String(100), nullable=False)
+    built = Column(Integer, nullable=False)
+    area = Column(Float, nullable=False)
+
 # Create all tables
 Base.metadata.create_all(engine)
 
@@ -78,6 +89,39 @@ for _, row in df.iterrows():
         population_density=row['population_density']
     )
     session.add(demographics)
+
+# Read previously cleaned dataset into frame
+df = pd.read_csv('../notebooks/clean_property_values.csv')
+
+# Populate the Classes with corresponding data from the cleaned dataset
+for _, row in df.iterrows():
+    house = House(
+        assessed=row['ASSESSED'],
+        address=row['ADDRESS'],
+        value=row['VALUE'],
+        community_code=row['COMMUNITY CODE'],
+        community=row['COMMUNITY'],
+        built=row['BUILT'],
+        area=row['AREA']
+    )
+    session.add(house)
+
+# Read previously cleaned dataset into frame
+df = pd.read_csv('../notebooks/historical_clean_property_values.csv')
+
+# Populate the Classes with corresponding data from the cleaned dataset
+for _, row in df.iterrows():
+    house = House(
+        assessed=row['ASSESSED'],
+        address=row['ADDRESS'],
+        value=row['VALUE'],
+        community_code=row['COMMUNITY CODE'],
+        community=row['COMMUNITY'],
+        built=row['BUILT'],
+        area=row['AREA'])
+
+    session.add(house)
+
 
 # push all the changes to the MySQL database
 session.commit()
