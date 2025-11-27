@@ -48,6 +48,8 @@ print ('\'ASSESSED\' column is of type: ', df_property['ASSESSED'].dtypes)
 df_property['ADDRESS'] = df_property['ADDRESS'].astype(str)
 print('\'ADDRESS\' column is of type: ',df_property['ADDRESS'].dtypes)
 
+df_property = df_property.drop_duplicates(subset=['ADDRESS'], keep='last')
+
 # Remove commas from 'VALUES' and check that all values are a int in all rows
 df_property['VALUE'] = df_property['VALUE'].str.replace(',','').astype(int)
 print ('\'VALUE\' column is of type: ', df_property['VALUE'].dtypes)

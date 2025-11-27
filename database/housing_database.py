@@ -20,8 +20,9 @@ Base = declarative_base()
 # Create Tables as Classes for seamless integration with analytics
 class House(Base):
     __tablename__ = 'houses'
+    id = Column(Integer,primary_key=True)
     assessed = Column(Integer, nullable=False)
-    address = Column(String(100),primary_key=True, nullable=False)
+    address = Column(String(100), nullable=False)
     value = Column(Integer, nullable=False)
     community_code = Column(String(10), nullable=False)
     community = Column(String(100), nullable=False)
@@ -47,15 +48,35 @@ for _, row in df.iterrows():
         community_code=row['COMMUNITY CODE'],
         community=row['COMMUNITY'],
         built=row['BUILT'],
+        area=row['AREA']
+    )
+    session.add(house)
+
+df = pd.read_csv('../notebooks/historical_clean_property_values.csv')
+
+for _, row in df.iterrows():
+    house = House(
+        assessed=row['ASSESSED'],
+        address=row['ADDRESS'],
+        value=row['VALUE'],
+        community_code=row['COMMUNITY CODE'],
+        community=row['COMMUNITY'],
+        built=row['BUILT'],
         area=row['AREA'])
 
     session.add(house)
 
-# push all the changes to the MySQL database
+
+#  push all the changes to the MySQL database
+
 session.commit()
 
-# Print the first 5 records in tables community and demographics
+
 with engine.connect() as connection:
-    result = connection.execute(text("SELECT * FROM house LIMIT 5;"))
+    result = connection.execute(text("SELECT * FROM houses LIMIT 5;"))
+    result2= connection.execute(text("SELECT * FROM houses WHERE ASSESSED = 2023 LIMIT 5;"))
     for row in result:
         print(row)
+    for row in result2:
+        print(row)
+
