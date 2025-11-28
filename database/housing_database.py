@@ -16,7 +16,7 @@ def clean(v):
 # 2. change the password to your own which you set up in MySQL:  root_engine = create_engine("mysql+pymysql://root:ENTER PASSWORD@localhost")
 # 3. Run the script. Takes a while to complete.
 # 4. After the script is done running, check HeidiSQL to verify the creation of database. Make sure that the database is populated with data.
-root_engine = create_engine("mysql+pymysql:PASSWORD//root:@localhost")
+root_engine = create_engine("mysql+pymysql://root:PASSWORD@localhost")
 
 # Drop the database if it exists then create the database again
 with root_engine.connect() as conn:
