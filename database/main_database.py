@@ -26,7 +26,7 @@ with root_engine.connect() as conn:
 
 # Main connection to MySQL server
 # change the password to your own which you set up in MySQL:  mysql+pymysql://root:ENTER PASSWORD HERE@localhost
-engine = create_engine("mysql+pymysql://root:PASSWORD@localhost/project_db", echo=True)
+engine = create_engine("mysql+pymysql://root:PASSWORD@localhost/project_db", echo=True )
 
 # Base to inherit from
 Base = declarative_base()
@@ -72,6 +72,18 @@ class House(Base):
     community = Column(String(100), nullable=False)
     built = Column(Integer, nullable=False)
     area = Column(Float, nullable=False)
+
+class DevelopmentPermit(Base):
+    __tablename__ = 'development_permits'
+    permit_id = Column(String(50), primary_key=True)
+    community = Column(String(100), nullable=True)
+    issue_date = Column(String(20), nullable=True)
+    permit_class = Column(String(150), nullable=True)
+    work_type = Column(String(150), nullable=True)
+    description = Column(String(255), nullable=True)
+    applicant = Column(String(255), nullable=True)
+    lat = Column(Float, nullable=True)
+    lon = Column(Float, nullable=True)
 
 # Create all tables
 Base.metadata.create_all(engine)
@@ -137,6 +149,23 @@ for _, row in df.iterrows():
 
     session.add(house)
 
+# Read cleaned development permits dataset into frame
+df = pd.read_csv('../data_clean/development_permits_clean.csv')
+
+# Populate the DevelopmentPermit table
+for _, row in df.iterrows():
+    permit = DevelopmentPermit(
+        permit_id=row['permit_id'],
+        community=row['community'],
+       issue_date=row['issue_date'],
+        permit_class=row['permit_class'],
+        work_type=row['work_type'],
+        description=clean(row['desc']),
+        applicant=clean(row['applicant']),
+        lat=clean(row['lat']),
+        lon=clean(row['lon'])
+    )
+    session.add(permit)
 
 # push all the changes to the MySQL database
 session.commit()
@@ -149,5 +178,11 @@ with engine.connect() as connection:
 
 with engine.connect() as connection:
     result = connection.execute(text("SELECT * FROM demographics LIMIT 5;"))
+    for row in result:
+        print(row)
+
+with engine.connect() as connection:
+    print("\nDevelopment permits sample:")
+    result = connection.execute(text("SELECT * FROM development_permits LIMIT 5;"))
     for row in result:
         print(row)
