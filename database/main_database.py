@@ -75,15 +75,16 @@ class House(Base):
 
 class DevelopmentPermit(Base):
     __tablename__ = 'development_permits'
-    permit_id = Column(String(50), primary_key=True)
-    community = Column(String(100), nullable=True)
-    issue_date = Column(String(20), nullable=True)
-    permit_class = Column(String(150), nullable=True)
-    work_type = Column(String(150), nullable=True)
-    description = Column(String(255), nullable=True)
-    applicant = Column(String(255), nullable=True)
-    lat = Column(Float, nullable=True)
-    lon = Column(Float, nullable=True)
+    permit_id      = Column(String(50), primary_key=True)
+    community      = Column(String(100), nullable=True)
+    community_code = Column(String(10), nullable=True)    # NEW
+    issue_date     = Column(String(20), nullable=True)
+    permit_class   = Column(String(150), nullable=True)
+    work_type      = Column(String(150), nullable=True)
+    description    = Column(String(255), nullable=True)
+    applicant      = Column(String(255), nullable=True)
+    lat            = Column(Float, nullable=True)
+    lon            = Column(Float, nullable=True)
 
 # Create all tables
 Base.metadata.create_all(engine)
@@ -154,16 +155,35 @@ df = pd.read_csv('../data_clean/development_permits_clean.csv')
 
 # Populate the DevelopmentPermit table
 for _, row in df.iterrows():
+    # work_type might have different column names in different versions
+    work_type_val = clean(
+        row.get('work_type') or
+        row.get('work_class_group')  # fallback if column was renamed
+    )
+
+    # description might be 'desc' or 'description'
+    desc_val = clean(
+        row.get('desc') or
+        row.get('description')
+    )
+
+    # community code can be lowercase or uppercase depending on cleaning
+    community_code_val = (
+        row.get('community_code') or
+        row.get('COMMUNITY CODE')
+    )
+
     permit = DevelopmentPermit(
         permit_id=row['permit_id'],
-        community=row['community'],
-       issue_date=row['issue_date'],
-        permit_class=row['permit_class'],
-        work_type=row['work_type'],
-        description=clean(row['desc']),
-        applicant=clean(row['applicant']),
-        lat=clean(row['lat']),
-        lon=clean(row['lon'])
+        community=row.get('community'),
+        community_code=community_code_val,
+        issue_date=row.get('issue_date'),
+        permit_class=row.get('permit_class'),
+        work_type=work_type_val,
+        description=desc_val,
+        applicant=clean(row.get('applicant')),
+        lat=clean(row.get('lat')),
+        lon=clean(row.get('lon'))
     )
     session.add(permit)
 
