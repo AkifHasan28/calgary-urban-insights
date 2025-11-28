@@ -68,7 +68,7 @@ columns = [
 
 # Make sure table contains only relevant columns and get rid of rows with null values
 pop_comm = pop_comm[[col for col in columns if col in pop_comm.columns]]
-pop_comm.dropna(inplace = True)
+#pop_comm.dropna(inplace = True)
 
 # Save cleaned dataset
 pop_comm.to_csv("../data_clean/Population_Community_Clean.csv", index=False)
