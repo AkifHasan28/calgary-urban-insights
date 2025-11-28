@@ -1,7 +1,12 @@
+import math
 import pandas as pd
 from sqlalchemy import Integer, ForeignKey, Column, Float, String, create_engine, text
 from sqlalchemy.orm import relationship, declarative_base, sessionmaker
 
+def clean(v):
+    if isinstance(v, float) and math.isnan(v):
+        return None
+    return v
 # Temporary connection to MySQL server
 root_engine = create_engine("mysql+pymysql://root:Punar_19@localhost")
 
@@ -18,6 +23,11 @@ engine = create_engine("mysql+pymysql://root:Punar_19@localhost/project_db", ech
 Base = declarative_base()
 
 # Create Tables as Classes for seamless integration with analytics
+class Ward(Base):
+    __tablename__ = 'ward'
+    ward_id = Column(Integer, primary_key=True)
+    communities = relationship("Community", back_populates="ward_ref")
+
 class Community(Base):
     __tablename__ = 'community'
     community_id = Column(String(20), primary_key=True)
@@ -31,33 +41,17 @@ class Community(Base):
 class Demographics(Base):
     __tablename__ = 'demographics'
     community_id = Column(String(20), ForeignKey('community.community_id'), primary_key=True)
-    number_of_residents = Column(Integer, nullable=False,)
-    number_of_dwellings = Column(Integer, nullable=False)
-    ownership_count = Column(Integer, nullable=False)
-    male_percentage = Column(Float, nullable=False)
-    female_percentage = Column(Float, nullable=False)
-    under_18_percentage = Column(Float, nullable=False)
-    senior_percentage = Column(Float, nullable=False)
-    population_density = Column(Float, nullable=False)
+    number_of_residents = Column(Integer, nullable=True)
+    number_of_dwellings = Column(Integer, nullable=True)
+    ownership_count = Column(Integer, nullable=True)
+    male_percentage = Column(Float, nullable=True)
+    female_percentage = Column(Float, nullable=True)
+    under_18_percentage = Column(Float, nullable=True)
+    senior_percentage = Column(Float, nullable=True)
+    population_density = Column(Float, nullable=True)
 
     community = relationship("Community", back_populates="demographics")
 
-class Ward(Base):
-    __tablename__ = 'ward'
-    ward_id = Column(Integer, primary_key=True)
-
-    communities = relationship("Community", back_populates="ward_ref")
-
-class House(Base):
-    __tablename__ = 'houses'
-    id = Column(Integer,primary_key=True)
-    assessed = Column(Integer, nullable=False)
-    address = Column(String(100), nullable=False)
-    value = Column(Integer, nullable=False)
-    community_code = Column(String(10), nullable=False)
-    community = Column(String(100), nullable=False)
-    built = Column(Integer, nullable=False)
-    area = Column(Float, nullable=False)
 
 # Create all tables
 Base.metadata.create_all(engine)
@@ -68,6 +62,7 @@ session = Session()
 
 # Read previously cleaned dataset into frame
 df = pd.read_csv('../data_clean/Population_Community_Clean.csv')
+
 
 # Populate the Classes with corresponding data from the cleaned dataset
 for _, row in df.iterrows():
@@ -82,45 +77,14 @@ for _, row in df.iterrows():
         number_of_residents=row['number_of_residents'],
         number_of_dwellings=row['number_of_dwellings'],
         ownership_count=row['ownership_count'],
-        male_percentage=row['percent_males'],
-        female_percentage=row['percent_females'],
-        under_18_percentage=row['percent_under_18'],
-        senior_percentage=row['percent_seniors'],
-        population_density=row['population_density']
+
+        male_percentage=clean(row['percent_males']),
+        female_percentage=clean(row['percent_females']),
+        under_18_percentage=clean(row['percent_under_18']),
+        senior_percentage=clean(row['percent_seniors']),
+        population_density=clean(row['population_density'])
     )
     session.add(demographics)
-
-# Read previously cleaned dataset into frame
-df = pd.read_csv('../notebooks/clean_property_values.csv')
-
-# Populate the Classes with corresponding data from the cleaned dataset
-for _, row in df.iterrows():
-    house = House(
-        assessed=row['ASSESSED'],
-        address=row['ADDRESS'],
-        value=row['VALUE'],
-        community_code=row['COMMUNITY CODE'],
-        community=row['COMMUNITY'],
-        built=row['BUILT'],
-        area=row['AREA']
-    )
-    session.add(house)
-
-# Read previously cleaned dataset into frame
-df = pd.read_csv('../notebooks/historical_clean_property_values.csv')
-
-# Populate the Classes with corresponding data from the cleaned dataset
-for _, row in df.iterrows():
-    house = House(
-        assessed=row['ASSESSED'],
-        address=row['ADDRESS'],
-        value=row['VALUE'],
-        community_code=row['COMMUNITY CODE'],
-        community=row['COMMUNITY'],
-        built=row['BUILT'],
-        area=row['AREA'])
-
-    session.add(house)
 
 
 # push all the changes to the MySQL database
@@ -136,3 +100,5 @@ with engine.connect() as connection:
     result = connection.execute(text("SELECT * FROM demographics LIMIT 5;"))
     for row in result:
         print(row)
+
+        # google SQL, port forwarding,
