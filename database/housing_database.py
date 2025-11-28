@@ -1,9 +1,22 @@
+import math
+
 import pandas as pd
 from sqlalchemy import Integer, ForeignKey, Column, Float, String, create_engine, text
 from sqlalchemy.orm import relationship, declarative_base, sessionmaker
 
+def clean(v):
+    if isinstance(v, float) and math.isnan(v):
+        return None
+    return v
+
+
 # Temporary connection to MySQL server
-root_engine = create_engine("mysql+pymysql://root:Robert_19^88@localhost")
+# Steps to create database ->
+# 1. run all the cleaning scripts in /notebooks folder. Some might take a while so wait until they are done.
+# 2. change the password to your own which you set up in MySQL:  mysql+pymysql://root:ENTER PASSWORD HERE@localhost
+# 3. Run the script. Takes a while to complete.
+# 4. After the script is done running, check HeidiSQL to verify the creation of database. Make sure that the database is populated with data.
+root_engine = create_engine("mysql+pymysql://root:@localhost")
 
 # Drop the database if it exists then create the database again
 with root_engine.connect() as conn:
@@ -12,7 +25,8 @@ with root_engine.connect() as conn:
     conn.commit()
 
 # Main connection to MySQL server
-engine = create_engine("mysql+pymysql://root:Robert_19^88@localhost/project_db", echo=True)
+# change the password to your own which you set up in MySQL:  mysql+pymysql://root:ENTER PASSWORD HERE@localhost
+engine = create_engine("mysql+pymysql://root:@localhost/project_db", echo=True)
 
 # Base to inherit from
 Base = declarative_base()
@@ -31,14 +45,14 @@ class Community(Base):
 class Demographics(Base):
     __tablename__ = 'demographics'
     community_id = Column(String(20), ForeignKey('community.community_id'), primary_key=True)
-    number_of_residents = Column(Integer, nullable=False,)
-    number_of_dwellings = Column(Integer, nullable=False)
-    ownership_count = Column(Integer, nullable=False)
-    male_percentage = Column(Float, nullable=False)
-    female_percentage = Column(Float, nullable=False)
-    under_18_percentage = Column(Float, nullable=False)
-    senior_percentage = Column(Float, nullable=False)
-    population_density = Column(Float, nullable=False)
+    number_of_residents = Column(Integer, nullable=True)
+    number_of_dwellings = Column(Integer, nullable=True)
+    ownership_count = Column(Integer, nullable=True)
+    male_percentage = Column(Float, nullable=True)
+    female_percentage = Column(Float, nullable=True)
+    under_18_percentage = Column(Float, nullable=True)
+    senior_percentage = Column(Float, nullable=True)
+    population_density = Column(Float, nullable=True)
 
     community = relationship("Community", back_populates="demographics")
 
@@ -82,11 +96,12 @@ for _, row in df.iterrows():
         number_of_residents=row['number_of_residents'],
         number_of_dwellings=row['number_of_dwellings'],
         ownership_count=row['ownership_count'],
-        male_percentage=row['percent_males'],
-        female_percentage=row['percent_females'],
-        under_18_percentage=row['percent_under_18'],
-        senior_percentage=row['percent_seniors'],
-        population_density=row['population_density']
+
+        male_percentage=clean(row['percent_males']),
+        female_percentage=clean(row['percent_females']),
+        under_18_percentage=clean(row['percent_under_18']),
+        senior_percentage=clean(row['percent_seniors']),
+        population_density=clean(row['population_density'])
     )
     session.add(demographics)
 
