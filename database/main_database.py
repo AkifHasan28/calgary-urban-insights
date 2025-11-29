@@ -26,7 +26,7 @@ with root_engine.connect() as conn:
 
 # Main connection to MySQL server
 # change the password to your own which you set up in MySQL:  mysql+pymysql://root:ENTER PASSWORD HERE@localhost
-engine = create_engine("mysql+pymysql://root:PASSWORD@localhost/project_db", echo=True )
+engine = create_engine("mysql+pymysql://root:PASSWORD@localhost/project_db", echo=True)
 
 # Base to inherit from
 Base = declarative_base()
@@ -36,7 +36,7 @@ class Community(Base):
     __tablename__ = 'community'
     community_id = Column(String(20), primary_key=True)
     name = Column(String(100), nullable=False)
-    ward = Column(Integer, ForeignKey('ward.ward_id') ,nullable=True)
+    ward = Column(Integer, ForeignKey('ward.ward_id'), nullable=True)
     sector = Column(String(50), nullable=False)
 
     demographics = relationship("Demographics", back_populates="community")
@@ -86,12 +86,45 @@ class DevelopmentPermit(Base):
     lat            = Column(Float, nullable=True)
     lon            = Column(Float, nullable=True)
 
+# --------------------------------
+#  HouseholdIncome CLASS (commented out)
+# --------------------------------
+
+class HouseholdIncome(Base):
+    __tablename__ = 'household_income'
+
+    ward_id = Column(Integer, ForeignKey('ward.ward_id'), primary_key=True)
+    year = Column(Integer, primary_key=True)
+
+    households_total = Column(Integer, nullable=False)
+    est_median_income = Column(Float)
+
+    under_20k = Column(Integer)
+    k20_39 = Column(Integer)
+    k40_59 = Column(Integer)
+    k60_79 = Column(Integer)
+    k80_99 = Column(Integer)
+    k100_124 = Column(Integer)
+    k125_149 = Column(Integer)
+    k150_199 = Column(Integer)
+    k200_plus = Column(Integer)
+
+    ward = relationship("Ward", backref="income_records")
+
+
 # Create all tables
 Base.metadata.create_all(engine)
 
 # Connect to the database for modification
 Session = sessionmaker(bind=engine)
 session = Session()
+
+# Ward insertion (commented out)
+
+for w in range(1, 15):   # Calgary Wards 1–14
+    session.add(Ward(ward_id=w))
+session.commit()
+
 
 # Read previously cleaned dataset into frame
 df = pd.read_csv('../data_clean/Population_Community_Clean.csv')
@@ -101,6 +134,7 @@ for _, row in df.iterrows():
     community = Community(
         name=row['community'],
         community_id=row['community_code'],
+        ward=None,
         sector=row['sector'])
     session.add(community)
 
@@ -109,7 +143,6 @@ for _, row in df.iterrows():
         number_of_residents=row['number_of_residents'],
         number_of_dwellings=row['number_of_dwellings'],
         ownership_count=row['ownership_count'],
-
         male_percentage=clean(row['percent_males']),
         female_percentage=clean(row['percent_females']),
         under_18_percentage=clean(row['percent_under_18']),
@@ -120,7 +153,6 @@ for _, row in df.iterrows():
 
 # Read previously cleaned dataset into frame
 df = pd.read_csv('../notebooks/clean_property_values.csv')
-
 
 # Populate the Classes with corresponding data from the cleaned dataset
 for _, row in df.iterrows():
@@ -135,10 +167,8 @@ for _, row in df.iterrows():
     )
     session.add(house)
 
-# Read previously cleaned dataset into frame
 df = pd.read_csv('../notebooks/historical_clean_property_values.csv')
 
-# Populate the Classes with corresponding data from the cleaned dataset
 for _, row in df.iterrows():
     house = House(
         assessed=row['ASSESSED'],
@@ -148,27 +178,24 @@ for _, row in df.iterrows():
         community=row['COMMUNITY'],
         built=row['BUILT'],
         area=row['AREA'])
-
     session.add(house)
 
 # Read cleaned development permits dataset into frame
 df = pd.read_csv('../data_clean/development_permits_clean.csv')
 df = df.where(pd.notnull(df), None)
+
 # Populate the DevelopmentPermit table
 for _, row in df.iterrows():
-    # work_type might have different column names in different versions
     work_type_val = clean(
         row.get('work_type') or
-        row.get('work_class_group')  # fallback if column was renamed
+        row.get('work_class_group')
     )
 
-    # description might be 'desc' or 'description'
     desc_val = clean(
         row.get('desc') or
         row.get('description')
     )
 
-    # community code can be lowercase or uppercase depending on cleaning
     community_code_val = (
         row.get('community_code') or
         row.get('COMMUNITY CODE')
@@ -188,10 +215,32 @@ for _, row in df.iterrows():
     )
     session.add(permit)
 
+# Income loading (commented out)
+
+df = pd.read_csv('../data_clean/household_income_by_ward_clean.csv')
+
+for _, row in df.iterrows():
+    income = HouseholdIncome(
+        ward_id=int(row['geo'].replace("Ward ", "")),
+        year=int(row['year']),
+        households_total=row['households_total'],
+        est_median_income=row['est_median_income'],
+        under_20k=row.get('Under $20,000'),
+        k20_39=row.get('$20,000 to $39,999'),
+        k40_59=row.get('$40,000 to $59,999'),
+        k60_79=row.get('$60,000 to $79,999'),
+        k80_99=row.get('$80,000 to $99,999'),
+        k100_124=row.get('$100,000 to $124,999'),
+        k125_149=row.get('$125,000 to $149,999'),
+        k150_199=row.get('$150,000 to $199,999'),
+        k200_plus=row.get('$200,000 and over')
+    )
+    session.add(income)
+
+
 # push all the changes to the MySQL database
 session.commit()
 
-# Print the first 5 records in tables community and demographics
 with engine.connect() as connection:
     result = connection.execute(text("SELECT * FROM community LIMIT 5;"))
     for row in result:
@@ -207,3 +256,10 @@ with engine.connect() as connection:
     result = connection.execute(text("SELECT * FROM development_permits LIMIT 5;"))
     for row in result:
         print(row)
+
+with engine.connect() as connection:
+    print("\nHousehold Income sample:")
+    result = connection.execute(text("SELECT * FROM household_income LIMIT 5;"))
+    for row in result:
+        print(row)
+
