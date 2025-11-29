@@ -16,7 +16,7 @@ def clean(v):
 # 2. change the password to your own which you set up in MySQL:  root_engine = create_engine("mysql+pymysql://root:ENTER PASSWORD@localhost")
 # 3. Run the script. Takes a while to complete.
 # 4. After the script is done running, check HeidiSQL to verify the creation of database. Make sure that the database is populated with data.
-root_engine = create_engine("mysql+pymysql://root:Punar_19@localhost")
+root_engine = create_engine("mysql+pymysql://root:akif28102003@localhost")
 
 # Drop the database if it exists then create the database again
 with root_engine.connect() as conn:
@@ -26,7 +26,7 @@ with root_engine.connect() as conn:
 
 # Main connection to MySQL server
 # change the password to your own which you set up in MySQL:  mysql+pymysql://root:ENTER PASSWORD HERE@localhost
-engine = create_engine("mysql+pymysql://root:Punar_19@localhost/project_db", echo=True )
+engine = create_engine("mysql+pymysql://root:akif28102003@localhost/project_db", echo=True )
 
 # Base to inherit from
 Base = declarative_base()
@@ -121,7 +121,7 @@ for _, row in df.iterrows():
 # Read previously cleaned dataset into frame
 df = pd.read_csv('../notebooks/clean_property_values.csv')
 
-'''
+
 # Populate the Classes with corresponding data from the cleaned dataset
 for _, row in df.iterrows():
     house = House(
@@ -149,7 +149,7 @@ for _, row in df.iterrows():
         built=row['BUILT'],
         area=row['AREA'])
 
-    session.add(house)'''
+    session.add(house)
 
 # Read cleaned development permits dataset into frame
 df = pd.read_csv('../data_clean/development_permits_clean.csv')
