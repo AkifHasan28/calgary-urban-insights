@@ -7,9 +7,7 @@ import altair as alt
 
 warnings.filterwarnings("ignore")
 
-# -------------------------
 # Page Setup
-# -------------------------
 st.set_page_config(
     page_title="Population Dashboard",
     page_icon="📊",
@@ -32,18 +30,14 @@ st.markdown(
 
 # Load Data
 df = pd.read_csv("data_clean/Population_Community_Clean.csv")
-geo = json.load(open("Dashboard/calgary_map.geojson", "r"))
+geo = json.load(open("streamlit_app/calgary_map.geojson", "r"))
 
-# -------------------------
 # Summary KPIs
-# -------------------------
 total_population = int(df["number_of_residents"].sum())
 largest = df.loc[df["number_of_residents"].idxmax()]
 smallest = df.loc[df["number_of_residents"].idxmin()]
 
-# -------------------------
 # LAYOUT START
-# -------------------------
 col1, col2, col3 = st.columns([1, 1, 1])
 
 with col1:
@@ -57,10 +51,7 @@ with col3:
 
 st.markdown("---")
 
-# -------------------------
 # Choropleth Map
-# -------------------------
-
 colorscale = [
     [0, "white"],
     [0.00001, "rgb(68,1,84)"],
@@ -90,10 +81,8 @@ with left:
     st.plotly_chart(fig, use_container_width=True)
 with right:
     st.write("")
-# -------------------------
-# Population by Community (Bar Chart)
-# -------------------------
 
+# Population by Community (Bar Chart)
 st.subheader("Population by Community")
 
 bar = alt.Chart(df).mark_bar().encode(
@@ -107,9 +96,4 @@ bar = alt.Chart(df).mark_bar().encode(
 )
 
 st.altair_chart(bar, use_container_width=True)
-
-# -------------------------
-# Heatmap-style table (Optional)
-# -------------------------
-
 
