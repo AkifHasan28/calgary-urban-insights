@@ -80,6 +80,8 @@ lower = 100000
 upper = 10000000
 
 df_property = df_property[(df_property["VALUE"] > lower) & (df_property["VALUE"] < upper)]
+df_property = df_property[(df_property["ASSESSED"] > 2020)]
+
 
 print ('-----------------------------')
 print ('-----------------------------')
