@@ -76,8 +76,8 @@ print('\'TYPE\' column is LI or LO for all rows: ',type_true)
 df_property['AREA'] = df_property['AREA'].str.replace(',','').astype(float)
 print ('\'AREA\' column is of type: ', df_property['AREA'].dtypes)
 
-lower = df_property["VALUE"].quantile(0.01)
-upper = df_property["VALUE"].quantile(0.99)
+lower = 100000
+upper = 10000000
 
 df_property = df_property[(df_property["VALUE"] > lower) & (df_property["VALUE"] < upper)]
 
