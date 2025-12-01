@@ -80,7 +80,6 @@ class DevelopmentPermit(Base):
     community_code = Column(String(10), nullable=True)    # NEW
     issue_date     = Column(String(20), nullable=True)
     permit_class   = Column(String(150), nullable=True)
-    work_type      = Column(String(150), nullable=True)
     description    = Column(String(1000), nullable=True)
     applicant      = Column(String(255), nullable=True)
     lat            = Column(Float, nullable=True)
@@ -186,10 +185,6 @@ df = df.where(pd.notnull(df), None)
 
 # Populate the DevelopmentPermit table
 for _, row in df.iterrows():
-    work_type_val = clean(
-        row.get('work_type') or
-        row.get('work_class_group')
-    )
 
     desc_val = clean(
         row.get('desc') or
@@ -207,7 +202,6 @@ for _, row in df.iterrows():
         community_code=community_code_val,
         issue_date=row.get('issue_date'),
         permit_class=row.get('permit_class'),
-        work_type=work_type_val,
         description=desc_val,
         applicant=clean(row.get('applicant')),
         lat=clean(row.get('lat')),
@@ -262,4 +256,3 @@ with engine.connect() as connection:
     result = connection.execute(text("SELECT * FROM household_income LIMIT 5;"))
     for row in result:
         print(row)
-
