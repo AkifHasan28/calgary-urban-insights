@@ -129,7 +129,7 @@ fig.add_trace(go.Bar(
     x=df["number_of_residents"],
     name="Population",
     orientation="h",
-    width=0.4,  # narrower for grouping
+    width=0.4,
     text=df["number_of_residents"],
     textposition='inside',
     texttemplate="%{x:,.0f}",
@@ -153,7 +153,7 @@ fig.add_trace(go.Bar(
 ))
 
 fig.update_layout(
-    barmode='group',  # <-- changed from 'overlay' to 'group'
+    barmode='group',
     title="Top 5 Communities by Population",
     title_font=dict(size=22, family="Inter, Arial"),
     height=400,
@@ -169,7 +169,7 @@ fig.update_xaxes(showticklabels=False, showgrid=False, zeroline=False)
 fig.update_yaxes(
     type="category",
     categoryorder="array",
-    categoryarray=order[::-1],  # smallest at bottom
+    categoryarray=order[::-1],
     showgrid=False,
     tickfont=dict(size=14)
 )
@@ -191,7 +191,7 @@ def create_donut_chart(labels, values, total, color_map=None, hole_size=0.8, tit
     fig.update_traces(
         textposition='outside',
         textinfo='label+percent',
-        marker=dict(line=dict(color='black', width=0))  # optional border for visibility
+        marker=dict(line=dict(color='black', width=0))
     )
 
     # Update layout to match bar chart
@@ -202,7 +202,7 @@ def create_donut_chart(labels, values, total, color_map=None, hole_size=0.8, tit
                 x=0.5,
                 y=0.5,
                 font_size=24,
-                font_color="white",   # match dark background
+                font_color="white",
                 showarrow=False
             )
         ],
