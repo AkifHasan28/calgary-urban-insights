@@ -6,6 +6,9 @@ import plotly.express as px
 import altair as alt
 from sqlalchemy import Integer, ForeignKey, Column, Float, String, create_engine, text
 from sqlalchemy.orm import relationship, declarative_base, sessionmaker
+import geopandas as gpd
+
+warnings.filterwarnings("ignore")
 
 engine = create_engine("mysql+pymysql://root:Robert_19^88@localhost/project_db", echo=True)
 
@@ -13,6 +16,18 @@ df_value = pd.read_sql("SELECT VALUE FROM houses", engine)
 df_value_lastyear = pd.read_sql("SELECT VALUE FROM houses WHERE ASSESSED = 2024", engine)
 
 df_historical_average = pd.read_sql("SELECT ASSESSED, AVG(VALUE) as avg_value FROM houses GROUP BY ASSESSED ORDER BY ASSESSED", engine)
+
+df_current_comm = pd.read_sql("SELECT COMMUNITY, AVG(VALUE) as avg_value FROM houses WHERE ASSESSED = 2025 GROUP BY COMMUNITY ORDER BY avg_value DESC", engine)
+df_current_comm = df_current_comm[~df_current_comm["COMMUNITY"].str.contains("INDUSTRIAL",case = False)]
+df_current_comm = df_current_comm[~df_current_comm["COMMUNITY"].str.contains("RESIDUAL",case = False)]
+df_current_comm = df_current_comm[~df_current_comm["COMMUNITY"].str.contains("WARD",case = False)]
+df_current_all = df_current_comm
+df_current_all = df_current_all.reset_index()
+df_current_all.index = df_current_all.index + 1
+df_current_comm = df_current_comm.head(5).reset_index()
+df_current_comm.index = df_current_comm.index + 1
+df_current_all["avg_value"] = df_current_all["avg_value"].round(0)
+
 
 min_v = df_value["VALUE"].min()
 max_v = df_value["VALUE"].max()
@@ -63,12 +78,12 @@ with tab1:
                " A large deviation shows us that the housing market in Calgary is quite diverse " +
                " consisting of cheaper and more expensive ones.")
 
-    fig1 = px.box(df_value,
-                  y='VALUE',
-                  points="all",
-                  labels={'VALUE' : 'House Price'},
-                  title='Distribution of Housing Prices')
-    st.plotly_chart(fig1)
+    # fig1 = px.box(df_value,
+    #               y='VALUE',
+    #               points="all",
+    #               labels={'VALUE' : 'House Price'},
+    #               title='Distribution of Housing Prices')
+    # st.plotly_chart(fig1)
     st.write("Max = Largest Value")
     st.write("Min = Smallest Value")
     st.write("IQR = Q3 - Q1 = middle 50% of data")
@@ -94,3 +109,11 @@ with tab2:
              " There was a slight dip in 2022 but overall an upwards trend.")
 with tab3:
     st.header("Housing prices by neighbourhood")
+    fig3 = px.bar(df_current_comm,
+                  x="COMMUNITY",
+                  y="avg_value",
+                  title="Top 5 most expensive communities",
+                  labels={"COMMUNITY" : "Community", "avg_value": "Average Price"}
+                  )
+    st.plotly_chart(fig3)
+    st.write(df_current_all[["COMMUNITY", "avg_value"]])
