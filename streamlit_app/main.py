@@ -252,7 +252,7 @@ st.plotly_chart(
         title_text="Communities Development Status",
     )
 )
-#st.write(total,age_labels, age_values)
+
 
 
 
