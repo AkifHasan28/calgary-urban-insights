@@ -1,7 +1,7 @@
 import pandas as pd
 
 # Variables to import (Only want certain columns)
-file = '../data_raw/Historical_Property_Assessments_(Parcel)_20251015.csv'
+file = '../data_raw/Historical_Property_Assessments_(Parcel)_20251202.csv'
 columns = ['ROLL_YEAR', 'ADDRESS', 'RE_ASSESSED_VALUE', 'COMM_CODE', 'COMM_NAME', 'YEAR_OF_CONSTRUCTION', 'PROPERTY_TYPE', 'LAND_SIZE_SM']
 
 
