@@ -16,13 +16,10 @@ st.write(
     "highlighting income disparity and high-income household concentration."
 )
 
-# Connect to MySQL database ------------------------------------
+# Connect to MySQL database
 # (UPDATE PASSWORD IF YOUR ROOT PW CHANGES)
 engine = create_engine("mysql+pymysql://root:zxcvbnm@localhost/project_db")
-
-# --------------------------------------------------------------
 # LOAD DATA FROM DATABASE INSTEAD OF CSV
-# --------------------------------------------------------------
 
 query = """
 SELECT 
@@ -36,9 +33,7 @@ ORDER BY ward_id;
 
 df_preview = pd.read_sql(query, engine)
 
-# --------------------------------------------------------------
 # FIGURES FOLDER (still using pre-generated PNGs)
-# --------------------------------------------------------------
 BASE_DIR = Path(__file__).resolve().parents[2]
 FIGURES = BASE_DIR / "figures"
 
@@ -63,22 +58,20 @@ st.image(
     use_container_width=True
 )
 
-# --------------------------------------------------------------
 # Ward-level summary table (now SQL-based)
-# --------------------------------------------------------------
 
 df_preview["share_200k_plus"] = df_preview["high_income_200k"] / df_preview["total_households"]
 
 summary = (
     df_preview[["Ward", "total_households", "share_200k_plus"]]
-        .rename(columns={
-            "total_households": "Total Households"
-        })
-        .sort_values("share_200k_plus", ascending=False)
+    .rename(columns={
+        "total_households": "Total Households"
+    })
+    .sort_values("share_200k_plus", ascending=False)
 )
 
 summary["Share of Households ≥ $200k"] = (
-    summary["share_200k_plus"] * 100
+        summary["share_200k_plus"] * 100
 ).round(2)
 
 summary = summary.drop(columns=["share_200k_plus"])
