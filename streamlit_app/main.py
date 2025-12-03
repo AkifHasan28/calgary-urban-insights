@@ -36,7 +36,7 @@ st.markdown('''
 #--------------
 conn = pymysql.connect(host="localhost",
     user="root",
-    password="PASSWORD",
+    password="Punar_19",
     database="project_db",
     charset="utf8"
 )
