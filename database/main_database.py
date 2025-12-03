@@ -16,7 +16,7 @@ def clean(v):
 # 2. change the password to your own which you set up in MySQL:  root_engine = create_engine("mysql+pymysql://root:ENTER PASSWORD@localhost")
 # 3. Run the script. Takes a while to complete.
 # 4. After the script is done running, check HeidiSQL to verify the creation of database. Make sure that the database is populated with data.
-root_engine = create_engine("mysql+pymysql://root:PASSWORD@localhost")
+root_engine = create_engine("mysql+pymysql://root:Punar_19@localhost")
 
 # Drop the database if it exists then create the database again
 with root_engine.connect() as conn:
@@ -26,7 +26,7 @@ with root_engine.connect() as conn:
 
 # Main connection to MySQL server
 # change the password to your own which you set up in MySQL:  mysql+pymysql://root:ENTER PASSWORD HERE@localhost
-engine = create_engine("mysql+pymysql://root:PASSWORD@localhost/project_db", echo=True)
+engine = create_engine("mysql+pymysql://root:Punar_19@localhost/project_db", echo=True)
 
 # Base to inherit from
 Base = declarative_base()
@@ -41,6 +41,7 @@ class Community(Base):
 
     demographics = relationship("Demographics", back_populates="community")
     ward_ref = relationship("Ward", back_populates="communities")
+    services = relationship("CommunityService", back_populates="community")
 
 class Demographics(Base):
     __tablename__ = 'demographics'
@@ -110,6 +111,14 @@ class HouseholdIncome(Base):
 
     ward = relationship("Ward", backref="income_records")
 
+class CommunityService(Base):
+    __tablename__ = "community_services"
+
+    community_code = Column(String(50),ForeignKey("community.community_id"),primary_key=True, nullable= True)
+    type = Column(String(100), primary_key=True, nullable=True)
+    name = Column(String(255), nullable=False, primary_key=True)
+
+    community = relationship("Community", back_populates="services")
 
 # Create all tables
 Base.metadata.create_all(engine)
@@ -209,6 +218,7 @@ for _, row in df.iterrows():
     )
     session.add(permit)
 
+
 # Income loading (commented out)
 
 df = pd.read_csv('../data_clean/household_income_by_ward_clean.csv')
@@ -231,7 +241,15 @@ for _, row in df.iterrows():
     )
     session.add(income)
 
+df = pd.read_csv('../data_clean/comm_services_clean.csv')
 
+for _, row in df.iterrows():
+    service = CommunityService(
+    community_code=clean(row['COMM_CODE']),
+    name=clean(row["NAME"]),
+    type=clean(row["TYPE"])
+    )
+    session.add(service)
 # push all the changes to the MySQL database
 session.commit()
 

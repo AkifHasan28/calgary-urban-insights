@@ -16,6 +16,7 @@ print(f"\nOriginal shape: {df.shape}")
 # Remove the 'POINT' and 'ADDRESS' columns
 columns_to_drop = ['POINT', 'ADDRESS']
 df_clean = df.drop(columns=columns_to_drop)
+df_clean.dropna(inplace=True)
 
 print("\n" + "="*50)
 print("Cleaned columns:", df_clean.columns.tolist())
