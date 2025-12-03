@@ -45,6 +45,7 @@ class Community(Base):
 class Demographics(Base):
     __tablename__ = 'demographics'
     community_id = Column(String(20), ForeignKey('community.community_id'), primary_key=True)
+    srg = Column(String(75), nullable=True)
     number_of_residents = Column(Integer, nullable=True)
     number_of_dwellings = Column(Integer, nullable=True)
     ownership_count = Column(Integer, nullable=True)
@@ -139,6 +140,7 @@ for _, row in df.iterrows():
 
     demographics = Demographics(
         community_id=row['community_code'],
+        srg=clean(row['srg']),
         number_of_residents=row['number_of_residents'],
         number_of_dwellings=row['number_of_dwellings'],
         ownership_count=row['ownership_count'],
