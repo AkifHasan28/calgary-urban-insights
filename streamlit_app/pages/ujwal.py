@@ -2,7 +2,7 @@ import streamlit as st
 import pandas as pd
 from pathlib import Path
 import plotly.express as px
-import json
+from sqlalchemy import create_engine
 
 # Page config
 st.set_page_config(
@@ -16,18 +16,31 @@ st.write(
     "highlighting income disparity and high-income household concentration."
 )
 
-# Paths
+# Connect to MySQL database ------------------------------------
+# (UPDATE PASSWORD IF YOUR ROOT PW CHANGES)
+engine = create_engine("mysql+pymysql://root:zxcvbnm@localhost/project_db")
+
+# --------------------------------------------------------------
+# LOAD DATA FROM DATABASE INSTEAD OF CSV
+# --------------------------------------------------------------
+
+query = """
+SELECT 
+    ward_id AS Ward,
+    households_total AS total_households,
+    k200_plus AS high_income_200k
+FROM household_income
+WHERE year = 2016
+ORDER BY ward_id;
+"""
+
+df_preview = pd.read_sql(query, engine)
+
+# --------------------------------------------------------------
+# FIGURES FOLDER (still using pre-generated PNGs)
+# --------------------------------------------------------------
 BASE_DIR = Path(__file__).resolve().parents[2]
-
-DATA_CLEAN = BASE_DIR / "data_clean"
 FIGURES = BASE_DIR / "figures"
-MAP_PATH = BASE_DIR / "streamlit_app" / "calgary_map2.geojson"
-
-income_path = DATA_CLEAN / "household_income_by_ward_clean.csv"
-preview_path = DATA_CLEAN / "household_income_preview.csv"
-
-# Load data
-df_preview = pd.read_csv(preview_path)
 
 # Charts
 st.header("Estimated Median Household Income by Ward (2016)")
@@ -50,36 +63,16 @@ st.image(
     use_container_width=True
 )
 
-# Ward-level summary table
-st.header("Ward-Level Income Summary")
+# --------------------------------------------------------------
+# Ward-level summary table (now SQL-based)
+# --------------------------------------------------------------
 
-WARD_COL = "Ward"
-TOTAL_COL = "Total - Household total income groups in 2015 for private households - 25% sample data"
-HIGH_INCOME_COL = "$200,000 and over"
-
-# Clean numeric columns
-df_preview[TOTAL_COL] = (
-    df_preview[TOTAL_COL]
-    .astype(str)
-    .str.replace(",", "", regex=False)
-    .astype(float)
-)
-
-df_preview[HIGH_INCOME_COL] = (
-    df_preview[HIGH_INCOME_COL]
-    .astype(str)
-    .str.replace(",", "", regex=False)
-    .astype(float)
-)
-
-# Compute share of high-income households
-df_preview["share_200k_plus"] = df_preview[HIGH_INCOME_COL] / df_preview[TOTAL_COL]
+df_preview["share_200k_plus"] = df_preview["high_income_200k"] / df_preview["total_households"]
 
 summary = (
-    df_preview[[WARD_COL, TOTAL_COL, "share_200k_plus"]]
+    df_preview[["Ward", "total_households", "share_200k_plus"]]
         .rename(columns={
-            WARD_COL: "Ward",
-            TOTAL_COL: "Total Households"
+            "total_households": "Total Households"
         })
         .sort_values("share_200k_plus", ascending=False)
 )
@@ -90,5 +83,5 @@ summary["Share of Households ≥ $200k"] = (
 
 summary = summary.drop(columns=["share_200k_plus"])
 
+st.header("Ward-Level Income Summary")
 st.dataframe(summary, use_container_width=True)
-
