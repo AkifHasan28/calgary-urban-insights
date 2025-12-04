@@ -79,8 +79,12 @@ df_property = df_property.drop("TYPE", axis = 1)
 df_property['AREA'] = df_property['AREA'].str.replace(',','').astype(float)
 print ('\'AREA\' column is of type: ', df_property['AREA'].dtypes)
 
-lower = df_property["VALUE"].quantile(0.01)
-upper = df_property["VALUE"].quantile(0.99)
+
+
+lower = 100000
+upper = 10000000
+
+
 
 df_property = df_property[(df_property["VALUE"] > lower) & (df_property["VALUE"] < upper)]
 
@@ -95,7 +99,4 @@ print (df_property.groupby("COMMUNITY")["VALUE"].mean().sort_values(ascending=Fa
 
 # Create new csv
 df_property.to_csv('clean_property_values.csv', index = False)
-
-
-
 

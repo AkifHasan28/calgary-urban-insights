@@ -100,4 +100,3 @@ df_property.to_csv('historical_clean_property_values.csv', index = False)
 
 
 
-

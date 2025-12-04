@@ -10,7 +10,7 @@ import geopandas as gpd
 
 warnings.filterwarnings("ignore")
 
-engine = create_engine("mysql+pymysql://root:Robert_19^88@localhost/project_db", echo=True)
+engine = create_engine("mysql+pymysql://root:PASSORD@localhost/project_db", echo=True)
 
 df_value = pd.read_sql("SELECT VALUE FROM houses", engine)
 df_value_lastyear = pd.read_sql("SELECT VALUE FROM houses WHERE ASSESSED = 2024", engine)
@@ -78,12 +78,12 @@ with tab1:
                " A large deviation shows us that the housing market in Calgary is quite diverse " +
                " consisting of cheaper and more expensive ones.")
 
-    # fig1 = px.box(df_value,
-    #               y='VALUE',
-    #               points="all",
-    #               labels={'VALUE' : 'House Price'},
-    #               title='Distribution of Housing Prices')
-    # st.plotly_chart(fig1)
+    fig1 = px.box(df_value,
+                 y='VALUE',
+                   points="all",
+                   labels={'VALUE' : 'House Price'},
+                   title='Distribution of Housing Prices')
+    st.plotly_chart(fig1)
     st.write("Max = Largest Value")
     st.write("Min = Smallest Value")
     st.write("IQR = Q3 - Q1 = middle 50% of data")
