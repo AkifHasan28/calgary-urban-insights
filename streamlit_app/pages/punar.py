@@ -30,7 +30,7 @@ st.markdown('''
 )
 conn = pymysql.connect(host="localhost",
     user="root",
-    password="Punar_19",
+    password="PASSWORD",
     database="project_db",
     charset="utf8"
 )
@@ -38,8 +38,30 @@ cursor = conn.cursor()
 cursor.execute("SELECT community_id, name FROM community ORDER BY name;")
 communities = cursor.fetchall()
 
-community_map = {row[1]: row[0] for row in communities}
+def create_donut_chart(df, name_col, value_col, title, colors, size=350):
 
+    fig = px.pie(
+        df,
+        names=name_col,
+        values=value_col,
+        hole=0.55,
+        title=title,
+        color=name_col,
+        color_discrete_map=colors
+    )
+
+    fig.update_layout(
+        width=size,
+        height=size,
+        paper_bgcolor="black",
+        plot_bgcolor="black",
+        font=dict(family="Inter, Helvetica, Arial", size=14, color="white"),
+        title_font=dict(size=18),
+        margin=dict(t=40, b=0, l=0, r=0)
+    )
+
+    return fig
+left, right = st.columns([4.5, 1.5])
 
 cursor.execute("""
     SELECT 
@@ -87,11 +109,11 @@ cursor.execute("""
 """)
 df_hh = pd.DataFrame(cursor.fetchall(), columns=["community_id", "community", "avg_price", "household_size"])
 
-# Convert to float
+
 df_hh["avg_price"] = df_hh["avg_price"].astype(float)
 df_hh["household_size"] = df_hh["household_size"].astype(float)
 
-# Remove household-size outliers
+
 q1 = df_hh["household_size"].quantile(0.25)
 q3 = df_hh["household_size"].quantile(0.75)
 iqr = q3 - q1
@@ -101,7 +123,7 @@ df_filtered = df_hh[
     (df_hh["household_size"] <= q3 + 1.5 * iqr)
 ]
 
-# Scatter plot
+
 fig = px.scatter(
     df_filtered,
     x="household_size",
@@ -123,40 +145,17 @@ fig.update_layout(
     height=800
 )
 
-# Household size tiers
+
 df_filtered["hh_tier"] = pd.qcut(
     df_filtered["household_size"],
     q=3,
     labels=["Small Household Size", "Medium Household Size", "Large Household Size"]
 )
 
-# Average price by tier
+
 avg_price_by_tier = df_filtered.groupby("hh_tier")["avg_price"].mean().round(0).reset_index()
 avg_price_by_tier.columns = ["Household Size Tier", "Average Price"]
 
-fig_tier = px.pie(
-    avg_price_by_tier,
-    names="Household Size Tier",
-    values="Average Price",
-    hole=0.55,
-    title="Average Housing Price by Household Size Tier",
-    color="Household Size Tier",
-    color_discrete_map={
-        "Small Household Size": "#4C72B0",
-        "Medium Household Size": "#55A868",
-        "Large Household Size": "#C44E52"
-    }
-)
-
-fig_tier.update_layout(
-    width=350, height=350,
-    paper_bgcolor="black",
-    plot_bgcolor="black",
-    font=dict(family="Inter, Helvetica, Arial", size=14, color="white"),
-    margin=dict(t=40, b=0, l=0, r=0)
-)
-
-# Population by household-size tier
 cursor.execute("SELECT community_id, number_of_residents FROM demographics;")
 df_pop = pd.DataFrame(cursor.fetchall(), columns=["community_id", "residents"])
 
@@ -166,36 +165,22 @@ df_merged["residents"] = df_merged["residents"].astype(float)
 pop_by_tier = df_merged.groupby("hh_tier")["residents"].sum().reset_index()
 pop_by_tier.columns = ["Household Size Tier", "Total Residents"]
 
-fig_pop_tier = px.pie(
-    pop_by_tier,
-    names="Household Size Tier",
-    values="Total Residents",
-    hole=0.55,
-    title="Total Population Living in Each Household Size Tier",
-    color="Household Size Tier",
-    color_discrete_map={
-        "Small Household Size": "#4C72B0",
-        "Medium Household Size": "#55A868",
-        "Large Household Size": "#C44E52"
-    }
-)
-
-fig_pop_tier.update_layout(
-    width=350, height=350,
-    paper_bgcolor="black",
-    plot_bgcolor="black",
-    font=dict(family="Inter, Helvetica, Arial", size=14, color="white"),
-    margin=dict(t=40, b=0, l=0, r=0)
-)
-
 left_col, right_col = st.columns([4, 1.5])
 
 with left_col:
     st.plotly_chart(fig, use_container_width=True)
 
 with right_col:
-    st.plotly_chart(fig_tier)
-    st.plotly_chart(fig_pop_tier)
+    st.plotly_chart(create_donut_chart(avg_price_by_tier, "Household Size Tier", "Average Price", "Average Housing Price by Household Size Tier",{
+        "Small Household Size": "#4C72B0",
+        "Medium Household Size": "#55A868",
+        "Large Household Size": "#C44E52"
+    }))
+    st.plotly_chart(create_donut_chart(pop_by_tier, "Household Size Tier", "Total Residents","Total Population Living in Each Household Size Tier",{
+        "Small Household Size": "#4C72B0",
+        "Medium Household Size": "#55A868",
+        "Large Household Size": "#C44E52"
+    }))
 
 st.markdown("---")
 
@@ -230,3 +215,152 @@ with col2:
 
 with col3:
     st.metric("Percentage of Seniors", f"{pct_seniors*100:.1f}%")
+
+cursor.execute("""
+    SELECT c.community_id, c.name,
+           AVG(h.value) AS avg_price,
+           d.senior_percentage
+    FROM houses h
+    JOIN community c ON h.community_code = c.community_id
+    JOIN demographics d ON c.community_id = d.community_id
+    GROUP BY c.community_id, c.name, d.senior_percentage
+""")
+
+df_age = pd.DataFrame(cursor.fetchall(), columns=["community_id", "community", "avg_price", "senior_pct"])
+df_age["avg_price"] = df_age["avg_price"].astype(float)
+df_age["senior_pct"] = df_age["senior_pct"].astype(float)
+
+q1 = df_age["senior_pct"].quantile(0.25)
+q3 = df_age["senior_pct"].quantile(0.75)
+iqr = q3 - q1
+
+df_age_filtered = df_age[
+    (df_age["senior_pct"] >= q1 - 1.5 * iqr) &
+    (df_age["senior_pct"] <= q3 + 1.5 * iqr)
+]
+
+fig_senior = px.scatter(
+    df_age_filtered,
+    x="senior_pct",
+    y="avg_price",
+    hover_name="community",
+    labels={
+        "senior_pct": "% Seniors",
+        "avg_price": "Average Housing Price"
+    },
+    title="Senior Population % vs Average Housing Price"
+)
+
+fig_senior.update_layout(
+    height=700,
+    paper_bgcolor="black",
+    plot_bgcolor="black",
+    font=dict(family="Inter, Helvetica, Arial", color="white")
+)
+
+cursor.execute("""
+    SELECT c.community_id, c.name,
+           AVG(h.value) AS avg_price,
+           d.under_18_percentage
+    FROM houses h
+    JOIN community c ON h.community_code = c.community_id
+    JOIN demographics d ON c.community_id = d.community_id
+    GROUP BY c.community_id, c.name, d.under_18_percentage
+""")
+
+df_u18 = pd.DataFrame(cursor.fetchall(), columns=["community_id", "community", "avg_price", "u18_pct"])
+df_u18["avg_price"] = df_u18["avg_price"].astype(float)
+df_u18["u18_pct"] = df_u18["u18_pct"].astype(float)
+
+q1_u18 = df_u18["u18_pct"].quantile(0.25)
+q3_u18 = df_u18["u18_pct"].quantile(0.75)
+iqr_u18 = q3_u18 - q1_u18
+
+df_u18_filtered = df_u18[
+    (df_u18["u18_pct"] >= q1_u18 - 1.5 * iqr_u18) &
+    (df_u18["u18_pct"] <= q3_u18 + 1.5 * iqr_u18)
+]
+
+fig_u18 = px.scatter(
+    df_u18_filtered,
+    x="u18_pct",
+    y="avg_price",
+    hover_name="community",
+    labels={
+        "u18_pct": "% Under 18",
+        "avg_price": "Average Housing Price"
+    },
+    title="Under 18 Population % vs Average Housing Price"
+)
+
+fig_u18.update_layout(
+    height=700,
+    paper_bgcolor="black",
+    plot_bgcolor="black",
+    font=dict(family="Inter, Helvetica, Arial", color="white")
+)
+df_age["senior_tier"] = pd.qcut(
+    df_age["senior_pct"],
+    q=3,
+    labels=["Low Senior Share", "Medium Senior Share", "High Senior Share"]
+)
+
+
+avg_price_age_tier = df_age.groupby("senior_tier")["avg_price"].mean().round(0).reset_index()
+
+
+cursor.execute("SELECT community_id, number_of_residents FROM demographics;")
+df_pop = pd.DataFrame(cursor.fetchall(), columns=["community_id", "residents"])
+
+df_merge_age = df_age.merge(df_pop, on="community_id", how="left")
+
+pop_by_tier_age = df_merge_age.groupby("senior_tier")["residents"].sum().reset_index()
+
+df_u18["u18_tier"] = pd.qcut(
+    df_u18["u18_pct"],
+    q=3,
+    labels=["Low Under-18 Share", "Medium Under-18 Share", "High Under-18 Share"]
+)
+avg_price_u18_tier = (
+    df_u18.groupby("u18_tier")["avg_price"]
+    .mean()
+    .round(0)
+    .reset_index()
+)
+
+df_merge_u18 = df_u18.merge(df_pop, on="community_id", how="left")
+df_merge_u18["residents"] = df_merge_u18["residents"].astype(float)
+
+pop_by_u18_tier = (
+    df_merge_u18.groupby("u18_tier")["residents"]
+    .sum()
+    .reset_index()
+)
+
+color_scheme_sen = {"Low Senior Share": "#4C72B0",
+        "Medium Senior Share": "#55A868",
+        "High Senior Share": "#C44E52"}
+
+color_scheme_u18 = {
+    "Low Under-18 Share": "#4C72B0",
+    "Medium Under-18 Share": "#55A868",
+    "High Under-18 Share": "#C44E52"}
+
+left, right = st.columns([4.5, 1.5])
+
+with left:
+    age_option = st.selectbox("Select Age Group Analysis",["Under 18 Population %", "Senior Population %"], index=0)
+
+    if age_option == "Senior Population %":
+        st.plotly_chart(fig_senior, use_container_width=True)
+    else:
+        st.plotly_chart(fig_u18, use_container_width=True)
+
+with right:
+    if age_option == "Under 18 Population %":
+        st.plotly_chart(create_donut_chart(avg_price_u18_tier, "u18_tier", "avg_price", "Average Price by Under-18 Population Tier", color_scheme_u18))
+        st.plotly_chart(create_donut_chart(pop_by_u18_tier, "u18_tier", "residents", "Population Living in Each Under-18 Tier", color_scheme_u18))
+    else:
+        st.plotly_chart(create_donut_chart(avg_price_age_tier,"senior_tier", "avg_price", "Average Price by Senior Population Tier", color_scheme_sen))
+        st.plotly_chart(create_donut_chart(pop_by_tier_age,"senior_tier", "residents", "Population Living in Each Senior Tier", color_scheme_sen))
+
