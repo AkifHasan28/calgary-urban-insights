@@ -1,4 +1,3 @@
-import json
 import warnings
 import pandas as pd
 import pymysql
@@ -197,3 +196,37 @@ with left_col:
 with right_col:
     st.plotly_chart(fig_tier)
     st.plotly_chart(fig_pop_tier)
+
+st.markdown("---")
+
+st.markdown("## How Age Demographics Relate to Housing Prices Across Calgary Communities")
+cursor.execute("""
+    SELECT 
+        SUM(number_of_residents * under_18_percentage / 100),
+        SUM(number_of_residents * senior_percentage / 100),
+        SUM(number_of_residents)
+    FROM demographics;
+""")
+
+under18_total, seniors_total, pop_total = cursor.fetchone()
+
+under18_total = float(under18_total)
+seniors_total = float(seniors_total)
+pop_total = float(pop_total)
+
+adults_total = pop_total - under18_total - seniors_total
+
+pct_under18 = (under18_total / pop_total)
+pct_seniors = seniors_total / pop_total
+pct_adults = adults_total / pop_total
+
+col1, col2, col3 = st.columns(3)
+
+with col1:
+    st.metric("Percentage of Residents Under 18", f"{pct_under18*100:.1f}%")
+
+with col2:
+    st.metric("Percentage of Adults", f"{pct_adults*100:.1f}%")
+
+with col3:
+    st.metric("Percentage of Seniors", f"{pct_seniors*100:.1f}%")
