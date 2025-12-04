@@ -16,7 +16,6 @@ st.set_page_config(
 )
 alt.themes.enable("dark")
 
-
 st.markdown('''
     <h1 style="font-family: Inter, Helvetica, Arial; font-size: 40px; color: white;"> Population</h1>
 
@@ -87,36 +86,36 @@ cursor.execute("""
     JOIN demographics d ON c.community_id = d.community_id
     GROUP BY c.community_id, c.name, d.population_density
 """)
-df_density = pd.DataFrame(cursor.fetchall(), columns=["community_id", "community", "avg_price", "population_density"])
+df_hh = pd.DataFrame(cursor.fetchall(), columns=["community_id", "community", "avg_price", "household_size"])
 
-# Convert avg_price and population_density to float
-df_density["avg_price"] = df_density["avg_price"].astype(float)
-df_density["population_density"] = df_density["population_density"].astype(float)
+# Convert to float
+df_hh["avg_price"] = df_hh["avg_price"].astype(float)
+df_hh["household_size"] = df_hh["household_size"].astype(float)
 
+# Remove household-size outliers
+q1 = df_hh["household_size"].quantile(0.25)
+q3 = df_hh["household_size"].quantile(0.75)
+iqr = q3 - q1
 
-q1_density = df_density['population_density'].quantile(0.25)
-q3_density = df_density['population_density'].quantile(0.75)
-iqr_density = q3_density - q1_density
-
-# Filter rows within the "non-outlier" range
-df_filtered = df_density[
-    (df_density['population_density'] >= q1_density - 1.5 * iqr_density) &
-    (df_density['population_density'] <= q3_density + 1.5 * iqr_density)
+df_filtered = df_hh[
+    (df_hh["household_size"] >= q1 - 1.5 * iqr) &
+    (df_hh["household_size"] <= q3 + 1.5 * iqr)
 ]
-print(df_filtered.shape)
+
+# Scatter plot
 fig = px.scatter(
     df_filtered,
-    x="population_density",
+    x="household_size",
     y="avg_price",
     hover_name="community",
     labels={
-        "population_density": "Population Density",
+        "household_size": "Household Size (Residents per Dwelling)",
         "avg_price": "Average Housing Price"
     },
-    title="Population Density vs. Average Housing Price"
+    title="Household Size vs. Average Housing Price"
 )
 
-fig.update_traces(marker=dict(size=12, color="#27AE60"), textposition="top center")
+fig.update_traces(marker=dict(size=12, color="#27AE60"))
 fig.update_layout(
     plot_bgcolor="black",
     paper_bgcolor="black",
@@ -125,98 +124,76 @@ fig.update_layout(
     height=800
 )
 
-# Create density tiers (Low / Medium / High)
-df_filtered["density_tier"] = pd.qcut(
-    df_filtered["population_density"],
+# Household size tiers
+df_filtered["hh_tier"] = pd.qcut(
+    df_filtered["household_size"],
     q=3,
-    labels=["Low Density", "Medium Density", "High Density"]
+    labels=["Small Household Size", "Medium Household Size", "Large Household Size"]
 )
 
-avg_price_by_tier = (
-    df_filtered.groupby("density_tier")["avg_price"]
-    .mean()
-    .round(0)
-)
-
-df_tier_price = avg_price_by_tier.reset_index()
-df_tier_price.columns = ["Density Tier", "Average Price"]
+# Average price by tier
+avg_price_by_tier = df_filtered.groupby("hh_tier")["avg_price"].mean().round(0).reset_index()
+avg_price_by_tier.columns = ["Household Size Tier", "Average Price"]
 
 fig_tier = px.pie(
-    df_tier_price,
-    names="Density Tier",
+    avg_price_by_tier,
+    names="Household Size Tier",
     values="Average Price",
-    hole=0.55,  # Donut style
-    title="Average Housing Price by House-hold Size Tier",
-    color="Density Tier",
+    hole=0.55,
+    title="Average Housing Price by Household Size Tier",
+    color="Household Size Tier",
     color_discrete_map={
-        "Small": "#4C72B0",
-        "Medium": "#55A868",
-        "Large": "#C44E52"
+        "Small Household Size": "#4C72B0",
+        "Medium Household Size": "#55A868",
+        "Large Household Size": "#C44E52"
     }
 )
 
 fig_tier.update_layout(
+    width=350, height=350,
     paper_bgcolor="black",
     plot_bgcolor="black",
     font=dict(family="Inter, Helvetica, Arial", size=14, color="white"),
-    title_font=dict(size=18),
+    margin=dict(t=40, b=0, l=0, r=0)
 )
 
-cursor.execute("""
-    SELECT community_id, number_of_residents
-    FROM demographics;
-""")
+# Population by household-size tier
+cursor.execute("SELECT community_id, number_of_residents FROM demographics;")
 df_pop = pd.DataFrame(cursor.fetchall(), columns=["community_id", "residents"])
 
 df_merged = df_filtered.merge(df_pop, on="community_id", how="left")
 df_merged["residents"] = df_merged["residents"].astype(float)
 
-pop_by_tier = (
-    df_merged.groupby("density_tier")["residents"]
-    .sum()
-    .reset_index()
-)
+pop_by_tier = df_merged.groupby("hh_tier")["residents"].sum().reset_index()
+pop_by_tier.columns = ["Household Size Tier", "Total Residents"]
 
-pop_by_tier.columns = ["density_tier", "Total Residents"]
 fig_pop_tier = px.pie(
     pop_by_tier,
-    names="density_tier",
+    names="Household Size Tier",
     values="Total Residents",
-    hole=0.55,  # donut style
-    title="Total Population Living in Each House-hold size Tier",
-    color="density_tier",
+    hole=0.55,
+    title="Total Population Living in Each Household Size Tier",
+    color="Household Size Tier",
     color_discrete_map={
-        "Small": "#4C72B0",
-        "Medium": "#55A868",
-        "Large": "#C44E52"
+        "Small Household Size": "#4C72B0",
+        "Medium Household Size": "#55A868",
+        "Large Household Size": "#C44E52"
     }
 )
 
 fig_pop_tier.update_layout(
+    width=350, height=350,
     paper_bgcolor="black",
     plot_bgcolor="black",
-    font=dict(family="Inter, Helvetica, Arial", color="white", size=14),
-    title_font=dict(size=18)
+    font=dict(family="Inter, Helvetica, Arial", size=14, color="white"),
+    margin=dict(t=40, b=0, l=0, r=0)
 )
 
-fig_tier.update_layout(
-    width=350,   # shrink width
-    height=350,  # shrink height
-    margin=dict(t=40, b=0, l=0, r=0),
-)
-
-fig_pop_tier.update_layout(
-    width=350,
-    height=350,
-    margin=dict(t=40, b=0, l=0, r=0),
-)
-
-
-left_col, right_col = st.columns([4, 1.5])  # wider scatter, smaller donut
+left_col, right_col = st.columns([4, 1.5])
 
 with left_col:
     st.plotly_chart(fig, use_container_width=True)
 
 with right_col:
-    st.plotly_chart(fig_tier, use_container_width=True)
-    st.plotly_chart(fig_pop_tier, use_container_width=True)
+    st.plotly_chart(fig_tier)
+    st.plotly_chart(fig_pop_tier)
