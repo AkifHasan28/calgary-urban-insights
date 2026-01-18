@@ -26,7 +26,7 @@ st.write(
 # If you ever change your MySQL password, update it here.
 
 ENGINE = create_engine(
-    "mysql+pymysql://root:PASSWORD@localhost/project_db",
+    "mysql+pymysql://root:akif28102003@localhost/project_db",
     pool_pre_ping=True,
 )
 
