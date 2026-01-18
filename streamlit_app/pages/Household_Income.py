@@ -18,7 +18,7 @@ st.write(
 
 # Connect to MySQL database
 # (UPDATE PASSWORD IF YOUR ROOT PW CHANGES)
-engine = create_engine("mysql+pymysql://root:akif28102003@localhost/project_db")
+engine = create_engine("mysql+pymysql://root:PASSWORD@localhost/project_db")
 # LOAD DATA FROM DATABASE INSTEAD OF CSV
 
 query = """

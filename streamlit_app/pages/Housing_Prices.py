@@ -10,7 +10,7 @@ import geopandas as gpd
 
 warnings.filterwarnings("ignore")
 
-engine = create_engine("mysql+pymysql://root:akif28102003@localhost/project_db", echo=True)
+engine = create_engine("mysql+pymysql://root:PASSWORD@localhost/project_db", echo=True)
 
 df_value = pd.read_sql("SELECT VALUE FROM houses", engine)
 df_value_lastyear = pd.read_sql("SELECT VALUE FROM houses WHERE ASSESSED = 2024", engine)
